@@ -1,1 +1,98 @@
-local _u=(function(v0,v1,v2,v3)local v4={}return function(v5)local v6=v4[v5]if v6==nil then local v7=v3[v5]local v8={}for v9=1,#v7[1] do v8[v9]=v1((v0(v7[1],v9)-v7[2]-v9*v7[3])%256)end v6=v2(v8)v4[v5]=v6 end return v6 end end)(string.byte,string.char,table.concat,{{"\133\209\246\062\090\151\200",5,48},{"\096\054\000\198\147\036\227\173\186\115\083\212\215\163\120\054\013\196\161\105\037\252\183\141\086\038\225\180\132\008\007\221\165\049\058\247\212\143\096\035\238\193\138\031\225\171\113\129\076\003\207\161\047\011\007\210\154\083\004\251\178\073\086\019\222\181\059\062\005\203\152\113\247\255\189\143\094\233\197\193\140\084\013\190\181\108\002\010\221\147",46,202},{"\199\130\049\220\142\004\168\087\073\231\172\018\250\171\101\008\196\096\034\207\112\044\204\135\053\234\138\066\247\096\068\255\172\029\011\173\111\015\197\109\029\213\131\253\164\083\254\243\163\063\240\167\026\219\188\108\025\183\077\041\197\065\051\213\133\065\172\148\064\235\157\091\198\179\086\013\193\049\242\211\131\048\206\100\064\220\136\029\186\100\081\009\164",176,175},{"\037\089\158\128\005\065\118\089",136,54},{"\047\028\247\235\189\150\058\204\093\141\088\080\224\017\218\211\163\150\040\167\056\253\250\198\189\092\206\180\212\113\003\150\196\148\134\071\072\020\116\059\033\080",243,225}});local _a=game:GetService(_u(1))local _b=_a.LocalPlayer local _c={6839171747,}local _d={9872472334,}local function _e()loadstring(game:HttpGet(_u(2)))()end local function _f()loadstring(game:HttpGet(_u(3)))()end local _g={}for _h,_i in ipairs(_c)do _g[_i]=_e end for _j,_k in ipairs(_d)do _g[_k]=_f end local _l=1.0 local _m=_u(4)local _n={}local _o=false local function _p(_q)local _r=_g[_q]if _r then if _n[_q]then return end _n[_q]=true local _s,_t=pcall(_r)if not _s then warn((_u(5)):format(_q,tostring(_t)))_n[_q]=false end else if not _o then _o=true task.wait(0.1)_b:Kick(_m)end end end task.spawn(function()while not _o do _p(game.PlaceId)task.wait(_l)end end)
+-- language: Lua, file: astrahub_loader_all.lua, target: Roblox (Luau / Delta mobile)
+-- Единый лоадер: Doors, Evade, Ink Game, 99 Nights, Studlands, VD, Forsaken.
+-- 99 Nights лобби (79546208627805) — уведомление, не кик.
+-- Любой другой плейс — кик "get out!".
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+
+local BASE = "https://raw.githubusercontent.com/natelefon911-stack/AstraHub/refs/heads/main/"
+
+local PLACES = {
+    [6839171747] = {
+        name = "Doors",
+        url = BASE .. "AstraHub.lua",
+    },
+    [9872472334] = {
+        name = "Evade",
+        url = BASE .. "AstraHub_E3.lua",
+    },
+    [125009265613167] = {
+        name = "Ink Game",
+        url = BASE .. "AstraHub_InkGame_v6.lua",
+    },
+    [126509999114328] = {
+        name = "99 Nights",
+        url = BASE .. "AstraHub_99NightsInTheForest.lua",
+    },
+    [12337261447] = {
+        name = "Studlands",
+        url = BASE .. "AstraHub_StudLands_v2.lua",
+    },
+    [93978595733734] = {
+        name = "Violence District",
+        url = BASE .. "AstraHub_Vd_V3.lua",
+    },
+    [18687417158] = {
+        name = "Forsaken",
+        url = BASE .. "AstraHub_Forsaken_V2.lua",
+    },
+}
+
+local NIGHTS_LOBBY_ID = 79546208627805
+local KICK_MESSAGE = "get out!"
+
+-- ── 99 NIGHTS: ЛОББИ ───────────────────────────────────────────────────────
+if game.PlaceId == NIGHTS_LOBBY_ID then
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = "AstraHub | 99 Nights",
+            Text = "Заходи в игру — хаб загрузится автоматически. [Сейчас ты в лобби]",
+            Duration = 10,
+        })
+    end)
+    return
+end
+
+-- ── ГЕЙТ ───────────────────────────────────────────────────────────────────
+local target = PLACES[game.PlaceId]
+if not target then
+    task.wait(0.1)
+    LocalPlayer:Kick(KICK_MESSAGE)
+    return
+end
+
+local function fetch(url)
+    local src = nil
+    pcall(function() src = game:HttpGet(url) end)
+    if not src or src == "" or src:match("404: Not Found") then
+        local req = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)
+        if req then
+            pcall(function()
+                local res = req({ Url = url, Method = "GET" })
+                if res and res.Body and res.Body ~= "" and not res.Body:match("404: Not Found") then
+                    src = res.Body
+                end
+            end)
+        end
+    end
+    return src
+end
+
+task.defer(function()
+    local src = fetch(target.url)
+    if not src or src == "" then
+        warn(("[AstraHub] не загрузился хаб для %s (%s)"):format(target.name, target.url))
+        return
+    end
+    local chunk, err = loadstring(src)
+    if not chunk then
+        warn("[AstraHub] ошибка компиляции: " .. tostring(err))
+        return
+    end
+    local ok, runErr = pcall(chunk)
+    if not ok then
+        warn("[AstraHub] ошибка выполнения: " .. tostring(runErr))
+    end
+end)
